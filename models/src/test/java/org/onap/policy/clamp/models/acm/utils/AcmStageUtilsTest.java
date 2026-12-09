@@ -72,33 +72,38 @@ class AcmStageUtilsTest {
     }
 
     @Test
-    void testGetFirstStartPhaseWithNull() {
+    void testGetFirstStartPhaseAfterFailedMigration() {
         var automationCompositions = CommonTestData.getObjectFromJsonFile(
                 AUTOMATION_COMPOSITION_JSON, AutomationCompositions.class);
         assertThat(automationCompositions).isNotNull();
-        var automationComposition = automationCompositions.getAutomationCompositionList().get(0);
-        automationComposition.setDeployState(DeployState.DEPLOYING);
+        var automationComposition = automationCompositions.getAutomationCompositionList().getFirst();
+        automationComposition.setDeployState(DeployState.UNDEPLOYING);
         automationComposition.setLockState(LockState.NONE);
-
         var serviceTemplate = CommonTestData.getToscaServiceTemplate(TOSCA_TEMPLATE_YAML);
         assertThat(serviceTemplate).isNotNull();
         serviceTemplate.getToscaTopologyTemplate().getNodeTemplates().values()
                 .forEach(node -> node.setVersion("0.0.0"));
         var result = AcmStageUtils.getFirstStartPhase(automationComposition, serviceTemplate);
-        assertThat(result).isZero();
+        assertThat(result).isEqualTo(1);
 
-        automationComposition.setDeployState(DeployState.DEPLOYED);
-        automationComposition.setLockState(LockState.UNLOCKING);
+        automationComposition.setDeployState(DeployState.DELETING);
         result = AcmStageUtils.getFirstStartPhase(automationComposition, serviceTemplate);
-        assertThat(result).isZero();
+        assertThat(result).isEqualTo(1);
+    }
 
-        automationComposition.setDeployState(DeployState.UNDEPLOYING);
+    @Test
+    void testGetFirstStartPhaseWithNull() {
+        var automationCompositions = CommonTestData.getObjectFromJsonFile(
+                AUTOMATION_COMPOSITION_JSON, AutomationCompositions.class);
+        assertThat(automationCompositions).isNotNull();
+        var automationComposition = automationCompositions.getAutomationCompositionList().getFirst();
+        automationComposition.setDeployState(DeployState.DEPLOYING);
         automationComposition.setLockState(LockState.NONE);
-        result = AcmStageUtils.getFirstStartPhase(automationComposition, serviceTemplate);
-        assertThat(result).isZero();
 
+        var serviceTemplate = CommonTestData.getToscaServiceTemplate(TOSCA_TEMPLATE_YAML);
+        assertThat(serviceTemplate).isNotNull();
         serviceTemplate.getToscaTopologyTemplate().getNodeTemplates().clear();
-        result = AcmStageUtils.getFirstStartPhase(automationComposition, serviceTemplate);
+        var result = AcmStageUtils.getFirstStartPhase(automationComposition, serviceTemplate);
         assertThat(result).isZero();
 
         automationComposition.setDeployState(DeployState.DEPLOYED);
